@@ -4,7 +4,7 @@ This repository holds MilestonePay, a milestone-based escrow dApp (Solidity cont
 React frontend) built as a degree project at Medieinstitutet for a fictional design agency and its
 freelancers.
 
-This file is the plan; **live state is on the [board](https://github.com/users/0pStack/projects/8)**,
+This file is the plan; **live state is on the [board](https://github.com/users/0pStack/projects/9)**,
 so nothing here counts issues or quotes versions.
 
 ## Stages
@@ -47,6 +47,6 @@ None yet. New questions get the `decision` label and show up in the **Decisions*
 
 ## How the board works
 
-- **Every issue** has a Roadmap phase (and from it a Stage), an Area (plan, contracts, frontend, ci, docs), a Priority and its Story points from the project plan.
+- **Every issue** has a Roadmap phase (and from it a Stage), an Area (plan, contracts, frontend, ci, docs), a Work package and a Priority; story points from the project plan are in each issue body. Status runs Todo → Current phase → In Progress → Done.
 - **Recommended order** is one sequence for the whole board: by milestone, then priority. New issues slot into their group with a decimal (for example 12.01), so existing numbers never move.
-- **Views:** *Sprint board* (tasks by status), *Roadmap* (epics by stage), *Backlog* (tasks grouped by stage, in recommended order), *Next 10* (the top of the queue), *Now* (in progress), *Decisions* (label `decision`) and *By area*.
+- **Views:** *Roadmap* (epics by stage), *Backlog* (tasks grouped by stage, in recommended order), *Next 10* (the top of the queue), *Now* (in progress), *Decisions* (label `decision`), *By area* and *Needs triage* (issues without a Roadmap phase).
