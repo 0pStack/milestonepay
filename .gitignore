@@ -1,8 +1,6 @@
 node_modules/
-.env
 dist/
-cache/
-artifacts/
-coverage/
-typechain-types/
-ignition/deployments/chain-31337/
+.env
+.env.*
+!.env.example
+contracts/ignition/deployments/chain-31337/
