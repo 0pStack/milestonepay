@@ -76,4 +76,37 @@ contract MilestoneEscrow {
         address winner,
         uint256 amount
     );
+
+    function createProject(
+        string calldata title,
+        address freelancer,
+        address arbiter,
+        uint256[] calldata amounts
+    ) external payable returns (uint256 projectId) {
+        projectId = ++projectCount;
+
+        projects[projectId] = Project({
+            client: msg.sender,
+            freelancer: freelancer,
+            arbiter: arbiter,
+            title: title,
+            status: ProjectStatus.Created
+        });
+
+        for (uint256 i = 0; i < amounts.length; i++) {
+            milestones[projectId].push(
+                Milestone({
+                    amount: amounts[i],
+                    state: MilestoneState.Pending,
+                    submittedAt: 0
+                })
+            );
+        }
+    }
+
+    function getMilestones(
+        uint256 projectId
+    ) external view returns (Milestone[] memory) {
+        return milestones[projectId];
+    }
 }
