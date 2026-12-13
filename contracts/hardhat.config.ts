@@ -19,6 +19,11 @@ export default defineConfig({
       },
     },
   },
+  verify: {
+    etherscan: {
+      apiKey: configVariable("ETHERSCAN_API_KEY"),
+    },
+  },
   networks: {
     sepolia: {
       type: "http",
