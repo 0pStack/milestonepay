@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.39;
 
-contract MilestoneEscrow {
+import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
+
+contract MilestoneEscrow is ReentrancyGuardTransient {
     enum ProjectStatus {
         Created,
         Active,
@@ -53,6 +55,8 @@ contract MilestoneEscrow {
     error InvalidMilestoneCount();
     error ZeroAmount();
     error IncorrectPayment();
+    error MilestoneNotFound();
+    error TransferFailed();
 
     event ProjectCreated(
         uint256 projectId,
@@ -87,6 +91,25 @@ contract MilestoneEscrow {
 
     modifier projectExists(uint256 projectId) {
         if (projects[projectId].client == address(0)) revert ProjectNotFound();
+        _;
+    }
+
+    modifier onlyClient(uint256 projectId) {
+        if (msg.sender != projects[projectId].client) revert NotClient();
+        _;
+    }
+
+    modifier onlyFreelancer(uint256 projectId) {
+        if (msg.sender != projects[projectId].freelancer) {
+            revert NotFreelancer();
+        }
+        _;
+    }
+
+    modifier milestoneExists(uint256 projectId, uint256 milestoneId) {
+        if (milestoneId >= milestones[projectId].length) {
+            revert MilestoneNotFound();
+        }
         _;
     }
 
@@ -149,9 +172,8 @@ contract MilestoneEscrow {
 
     function acceptProject(
         uint256 projectId
-    ) external projectExists(projectId) {
+    ) external projectExists(projectId) onlyFreelancer(projectId) {
         Project storage project = projects[projectId];
-        if (msg.sender != project.freelancer) revert NotFreelancer();
         if (project.status != ProjectStatus.Created) {
             revert InvalidProjectStatus();
         }
@@ -159,6 +181,52 @@ contract MilestoneEscrow {
         project.status = ProjectStatus.Active;
 
         emit ProjectAccepted(projectId);
+    }
+
+    function submitMilestone(
+        uint256 projectId,
+        uint256 milestoneId
+    )
+        external
+        projectExists(projectId)
+        onlyFreelancer(projectId)
+        milestoneExists(projectId, milestoneId)
+    {
+        if (projects[projectId].status != ProjectStatus.Active) {
+            revert InvalidProjectStatus();
+        }
+        Milestone storage milestone = milestones[projectId][milestoneId];
+        if (milestone.state != MilestoneState.Pending) {
+            revert InvalidMilestoneState();
+        }
+
+        milestone.state = MilestoneState.Submitted;
+        milestone.submittedAt = block.timestamp;
+
+        emit MilestoneSubmitted(projectId, milestoneId);
+    }
+
+    function approveMilestone(
+        uint256 projectId,
+        uint256 milestoneId
+    )
+        external
+        nonReentrant
+        projectExists(projectId)
+        onlyClient(projectId)
+        milestoneExists(projectId, milestoneId)
+    {
+        Milestone storage milestone = milestones[projectId][milestoneId];
+        if (milestone.state != MilestoneState.Submitted) {
+            revert InvalidMilestoneState();
+        }
+
+        uint256 amount = milestone.amount;
+        milestone.state = MilestoneState.Paid;
+
+        emit MilestonePaid(projectId, milestoneId, amount);
+
+        _sendEth(projects[projectId].freelancer, amount);
     }
 
     function getProject(
@@ -171,5 +239,10 @@ contract MilestoneEscrow {
         uint256 projectId
     ) external view projectExists(projectId) returns (Milestone[] memory) {
         return milestones[projectId];
+    }
+
+    function _sendEth(address to, uint256 amount) private {
+        (bool success, ) = to.call{value: amount}("");
+        if (!success) revert TransferFailed();
     }
 }

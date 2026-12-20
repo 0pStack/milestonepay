@@ -19,6 +19,9 @@ export default defineConfig({
       },
     },
   },
+  coverage: {
+    skipFiles: ["contracts/mocks/**"],
+  },
   verify: {
     etherscan: {
       apiKey: configVariable("ETHERSCAN_API_KEY"),

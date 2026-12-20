@@ -8,7 +8,7 @@ const TWO_ETH = ethers.parseEther("2");
 const THREE_ETH = ethers.parseEther("3");
 
 const ProjectStatus = { Created: 0n, Active: 1n } as const;
-const MilestoneState = { Pending: 0n } as const;
+const MilestoneState = { Pending: 0n, Submitted: 1n, Paid: 2n } as const;
 
 describe("MilestoneEscrow", function () {
   async function deployEscrowFixture() {
@@ -29,6 +29,18 @@ describe("MilestoneEscrow", function () {
         [ONE_ETH, TWO_ETH],
         { value: THREE_ETH },
       );
+    return deployed;
+  }
+
+  async function acceptedProjectFixture() {
+    const deployed = await createProjectFixture();
+    await deployed.escrow.connect(deployed.freelancer).acceptProject(1n);
+    return deployed;
+  }
+
+  async function submittedMilestoneFixture() {
+    const deployed = await acceptedProjectFixture();
+    await deployed.escrow.connect(deployed.freelancer).submitMilestone(1n, 0n);
     return deployed;
   }
 
@@ -471,6 +483,292 @@ describe("MilestoneEscrow", function () {
       await expect(
         escrow.connect(freelancer).acceptProject(0n),
       ).to.be.revertedWithCustomError(escrow, "ProjectNotFound");
+    });
+  });
+
+  describe("submitMilestone", function () {
+    it("lets the freelancer submit a milestone", async function () {
+      const { escrow, freelancer } = await networkHelpers.loadFixture(
+        acceptedProjectFixture,
+      );
+
+      await expect(escrow.connect(freelancer).submitMilestone(1n, 0n))
+        .to.emit(escrow, "MilestoneSubmitted")
+        .withArgs(1n, 0n);
+
+      const [first, second] = await escrow.getMilestones(1n);
+      expect(first.state).to.equal(MilestoneState.Submitted);
+      expect(first.submittedAt).to.equal(
+        BigInt(await networkHelpers.time.latest()),
+      );
+      expect(second.state).to.equal(MilestoneState.Pending);
+    });
+
+    it("lets the freelancer submit milestones in any order", async function () {
+      const { escrow, freelancer } = await networkHelpers.loadFixture(
+        acceptedProjectFixture,
+      );
+
+      await escrow.connect(freelancer).submitMilestone(1n, 1n);
+
+      const [first, second] = await escrow.getMilestones(1n);
+      expect(first.state).to.equal(MilestoneState.Pending);
+      expect(second.state).to.equal(MilestoneState.Submitted);
+    });
+
+    it("rejects anyone but the freelancer", async function () {
+      const { escrow, client, arbiter, stranger } =
+        await networkHelpers.loadFixture(acceptedProjectFixture);
+
+      await expect(
+        escrow.connect(client).submitMilestone(1n, 0n),
+      ).to.be.revertedWithCustomError(escrow, "NotFreelancer");
+      await expect(
+        escrow.connect(arbiter).submitMilestone(1n, 0n),
+      ).to.be.revertedWithCustomError(escrow, "NotFreelancer");
+      await expect(
+        escrow.connect(stranger).submitMilestone(1n, 0n),
+      ).to.be.revertedWithCustomError(escrow, "NotFreelancer");
+    });
+
+    it("checks the caller before the project status", async function () {
+      const { escrow, client } =
+        await networkHelpers.loadFixture(createProjectFixture);
+
+      await expect(
+        escrow.connect(client).submitMilestone(1n, 0n),
+      ).to.be.revertedWithCustomError(escrow, "NotFreelancer");
+    });
+
+    it("rejects a project that is not accepted yet", async function () {
+      const { escrow, freelancer } =
+        await networkHelpers.loadFixture(createProjectFixture);
+
+      await expect(
+        escrow.connect(freelancer).submitMilestone(1n, 0n),
+      ).to.be.revertedWithCustomError(escrow, "InvalidProjectStatus");
+    });
+
+    it("rejects a milestone that is already submitted", async function () {
+      const { escrow, freelancer } = await networkHelpers.loadFixture(
+        submittedMilestoneFixture,
+      );
+
+      await expect(
+        escrow.connect(freelancer).submitMilestone(1n, 0n),
+      ).to.be.revertedWithCustomError(escrow, "InvalidMilestoneState");
+    });
+
+    it("rejects a milestone that is already paid", async function () {
+      const { escrow, client, freelancer } = await networkHelpers.loadFixture(
+        submittedMilestoneFixture,
+      );
+
+      await escrow.connect(client).approveMilestone(1n, 0n);
+
+      await expect(
+        escrow.connect(freelancer).submitMilestone(1n, 0n),
+      ).to.be.revertedWithCustomError(escrow, "InvalidMilestoneState");
+    });
+
+    it("rejects an unknown milestone", async function () {
+      const { escrow, freelancer } = await networkHelpers.loadFixture(
+        acceptedProjectFixture,
+      );
+
+      await expect(
+        escrow.connect(freelancer).submitMilestone(1n, 2n),
+      ).to.be.revertedWithCustomError(escrow, "MilestoneNotFound");
+    });
+
+    it("rejects an unknown project", async function () {
+      const { escrow, freelancer } = await networkHelpers.loadFixture(
+        acceptedProjectFixture,
+      );
+
+      await expect(
+        escrow.connect(freelancer).submitMilestone(2n, 0n),
+      ).to.be.revertedWithCustomError(escrow, "ProjectNotFound");
+      await expect(
+        escrow.connect(freelancer).submitMilestone(0n, 0n),
+      ).to.be.revertedWithCustomError(escrow, "ProjectNotFound");
+    });
+  });
+
+  describe("approveMilestone", function () {
+    it("sends the milestone amount to the freelancer", async function () {
+      const { escrow, client, freelancer } = await networkHelpers.loadFixture(
+        submittedMilestoneFixture,
+      );
+
+      await expect(
+        escrow.connect(client).approveMilestone(1n, 0n),
+      ).to.changeEtherBalances(
+        ethers,
+        [escrow, freelancer],
+        [-ONE_ETH, ONE_ETH],
+      );
+    });
+
+    it("marks the milestone as paid and emits MilestonePaid", async function () {
+      const { escrow, client } = await networkHelpers.loadFixture(
+        submittedMilestoneFixture,
+      );
+
+      await expect(escrow.connect(client).approveMilestone(1n, 0n))
+        .to.emit(escrow, "MilestonePaid")
+        .withArgs(1n, 0n, ONE_ETH);
+
+      const [first, second] = await escrow.getMilestones(1n);
+      expect(first.state).to.equal(MilestoneState.Paid);
+      expect(second.state).to.equal(MilestoneState.Pending);
+    });
+
+    it("pays out every milestone and leaves the project active", async function () {
+      const { escrow, client, freelancer } = await networkHelpers.loadFixture(
+        submittedMilestoneFixture,
+      );
+
+      await escrow.connect(freelancer).submitMilestone(1n, 1n);
+
+      await expect(
+        escrow.connect(client).approveMilestone(1n, 0n),
+      ).to.changeEtherBalances(ethers, [freelancer], [ONE_ETH]);
+      await expect(
+        escrow.connect(client).approveMilestone(1n, 1n),
+      ).to.changeEtherBalances(ethers, [freelancer], [TWO_ETH]);
+
+      expect(await ethers.provider.getBalance(escrow)).to.equal(0n);
+      expect((await escrow.getProject(1n)).status).to.equal(
+        ProjectStatus.Active,
+      );
+    });
+
+    it("cannot pay the same milestone twice", async function () {
+      const { escrow, client } = await networkHelpers.loadFixture(
+        submittedMilestoneFixture,
+      );
+
+      await escrow.connect(client).approveMilestone(1n, 0n);
+
+      await expect(
+        escrow.connect(client).approveMilestone(1n, 0n),
+      ).to.be.revertedWithCustomError(escrow, "InvalidMilestoneState");
+    });
+
+    it("rejects a milestone that is not submitted", async function () {
+      const { escrow, client } = await networkHelpers.loadFixture(
+        submittedMilestoneFixture,
+      );
+
+      await expect(
+        escrow.connect(client).approveMilestone(1n, 1n),
+      ).to.be.revertedWithCustomError(escrow, "InvalidMilestoneState");
+    });
+
+    it("rejects anyone but the client", async function () {
+      const { escrow, freelancer, arbiter, stranger } =
+        await networkHelpers.loadFixture(submittedMilestoneFixture);
+
+      await expect(
+        escrow.connect(freelancer).approveMilestone(1n, 0n),
+      ).to.be.revertedWithCustomError(escrow, "NotClient");
+      await expect(
+        escrow.connect(arbiter).approveMilestone(1n, 0n),
+      ).to.be.revertedWithCustomError(escrow, "NotClient");
+      await expect(
+        escrow.connect(stranger).approveMilestone(1n, 0n),
+      ).to.be.revertedWithCustomError(escrow, "NotClient");
+    });
+
+    it("checks the caller before the milestone state", async function () {
+      const { escrow, stranger } = await networkHelpers.loadFixture(
+        submittedMilestoneFixture,
+      );
+
+      await expect(
+        escrow.connect(stranger).approveMilestone(1n, 1n),
+      ).to.be.revertedWithCustomError(escrow, "NotClient");
+    });
+
+    it("rejects an unknown milestone", async function () {
+      const { escrow, client } = await networkHelpers.loadFixture(
+        submittedMilestoneFixture,
+      );
+
+      await expect(
+        escrow.connect(client).approveMilestone(1n, 2n),
+      ).to.be.revertedWithCustomError(escrow, "MilestoneNotFound");
+    });
+
+    it("rejects an unknown project", async function () {
+      const { escrow, client } = await networkHelpers.loadFixture(
+        submittedMilestoneFixture,
+      );
+
+      await expect(
+        escrow.connect(client).approveMilestone(2n, 0n),
+      ).to.be.revertedWithCustomError(escrow, "ProjectNotFound");
+      await expect(
+        escrow.connect(client).approveMilestone(0n, 0n),
+      ).to.be.revertedWithCustomError(escrow, "ProjectNotFound");
+    });
+
+    it("reverts and keeps the milestone submitted when the payment fails", async function () {
+      const { escrow, client, arbiter } =
+        await networkHelpers.loadFixture(deployEscrowFixture);
+      const rejecting = await ethers.deployContract("RejectingFreelancer");
+
+      await escrow
+        .connect(client)
+        .createProject("Logo", rejecting, arbiter.address, [ONE_ETH], {
+          value: ONE_ETH,
+        });
+      await rejecting.accept(escrow, 1n);
+      await rejecting.submit(escrow, 1n, 0n);
+
+      await expect(
+        escrow.connect(client).approveMilestone(1n, 0n),
+      ).to.be.revertedWithCustomError(escrow, "TransferFailed");
+      expect((await escrow.getMilestones(1n))[0].state).to.equal(
+        MilestoneState.Submitted,
+      );
+    });
+
+    it("blocks a reentrant call during the payment", async function () {
+      const { escrow, client, freelancer, arbiter } =
+        await networkHelpers.loadFixture(deployEscrowFixture);
+      const attacker = await ethers.deployContract("ReentrantReceiver", [
+        escrow,
+      ]);
+
+      await escrow
+        .connect(client)
+        .createProject("Logo", attacker, arbiter.address, [ONE_ETH], {
+          value: ONE_ETH,
+        });
+      await attacker.createProject(
+        freelancer.address,
+        arbiter.address,
+        [ONE_ETH],
+        {
+          value: ONE_ETH,
+        },
+      );
+      await attacker.accept(1n);
+      await attacker.submit(1n, 0n);
+      await escrow.connect(freelancer).acceptProject(2n);
+      await escrow.connect(freelancer).submitMilestone(2n, 0n);
+
+      await ethers.provider.call({
+        from: await attacker.getAddress(),
+        to: await escrow.getAddress(),
+        data: escrow.interface.encodeFunctionData("approveMilestone", [2n, 0n]),
+      });
+
+      await expect(
+        escrow.connect(client).approveMilestone(1n, 0n),
+      ).to.be.revertedWithCustomError(escrow, "TransferFailed");
     });
   });
 });
