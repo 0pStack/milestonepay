@@ -1,49 +1,22 @@
 import { expect } from "chai";
-import { network } from "hardhat";
-
-const { ethers, networkHelpers } = await network.create();
-
-const ONE_ETH = ethers.parseEther("1");
-const TWO_ETH = ethers.parseEther("2");
-const THREE_ETH = ethers.parseEther("3");
-
-const ProjectStatus = { Created: 0n, Active: 1n } as const;
-const MilestoneState = { Pending: 0n, Submitted: 1n, Paid: 2n } as const;
+import {
+  ethers,
+  networkHelpers,
+  ONE_ETH,
+  TWO_ETH,
+  THREE_ETH,
+  ProjectStatus,
+  MilestoneState,
+  deployEscrowFixture,
+  createProjectFixture,
+  acceptedProjectFixture,
+  submittedMilestoneFixture,
+  rejectingFreelancerFixture,
+  reentrantFixture,
+  expectNestedApprovalWorks,
+} from "./helpers/setup.js";
 
 describe("MilestoneEscrow", function () {
-  async function deployEscrowFixture() {
-    const [client, freelancer, arbiter, stranger] = await ethers.getSigners();
-    const escrow = await ethers.deployContract("MilestoneEscrow");
-    return { escrow, client, freelancer, arbiter, stranger };
-  }
-
-  async function createProjectFixture() {
-    const deployed = await deployEscrowFixture();
-    const { escrow, client, freelancer, arbiter } = deployed;
-    await escrow
-      .connect(client)
-      .createProject(
-        "Logo",
-        freelancer.address,
-        arbiter.address,
-        [ONE_ETH, TWO_ETH],
-        { value: THREE_ETH },
-      );
-    return deployed;
-  }
-
-  async function acceptedProjectFixture() {
-    const deployed = await createProjectFixture();
-    await deployed.escrow.connect(deployed.freelancer).acceptProject(1n);
-    return deployed;
-  }
-
-  async function submittedMilestoneFixture() {
-    const deployed = await acceptedProjectFixture();
-    await deployed.escrow.connect(deployed.freelancer).submitMilestone(1n, 0n);
-    return deployed;
-  }
-
   describe("createProject", function () {
     it("starts with no projects", async function () {
       const { escrow } = await networkHelpers.loadFixture(deployEscrowFixture);
@@ -715,17 +688,9 @@ describe("MilestoneEscrow", function () {
     });
 
     it("reverts and keeps the milestone submitted when the payment fails", async function () {
-      const { escrow, client, arbiter } =
-        await networkHelpers.loadFixture(deployEscrowFixture);
-      const rejecting = await ethers.deployContract("RejectingFreelancer");
-
-      await escrow
-        .connect(client)
-        .createProject("Logo", rejecting, arbiter.address, [ONE_ETH], {
-          value: ONE_ETH,
-        });
-      await rejecting.accept(escrow, 1n);
-      await rejecting.submit(escrow, 1n, 0n);
+      const { escrow, client } = await networkHelpers.loadFixture(
+        rejectingFreelancerFixture,
+      );
 
       await expect(
         escrow.connect(client).approveMilestone(1n, 0n),
@@ -736,35 +701,10 @@ describe("MilestoneEscrow", function () {
     });
 
     it("blocks a reentrant call during the payment", async function () {
-      const { escrow, client, freelancer, arbiter } =
-        await networkHelpers.loadFixture(deployEscrowFixture);
-      const attacker = await ethers.deployContract("ReentrantReceiver", [
-        escrow,
-      ]);
+      const { escrow, client, attacker } =
+        await networkHelpers.loadFixture(reentrantFixture);
 
-      await escrow
-        .connect(client)
-        .createProject("Logo", attacker, arbiter.address, [ONE_ETH], {
-          value: ONE_ETH,
-        });
-      await attacker.createProject(
-        freelancer.address,
-        arbiter.address,
-        [ONE_ETH],
-        {
-          value: ONE_ETH,
-        },
-      );
-      await attacker.accept(1n);
-      await attacker.submit(1n, 0n);
-      await escrow.connect(freelancer).acceptProject(2n);
-      await escrow.connect(freelancer).submitMilestone(2n, 0n);
-
-      await ethers.provider.call({
-        from: await attacker.getAddress(),
-        to: await escrow.getAddress(),
-        data: escrow.interface.encodeFunctionData("approveMilestone", [2n, 0n]),
-      });
+      await expectNestedApprovalWorks(escrow, await attacker.getAddress());
 
       await expect(
         escrow.connect(client).approveMilestone(1n, 0n),

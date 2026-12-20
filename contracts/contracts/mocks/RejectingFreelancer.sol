@@ -15,4 +15,12 @@ contract RejectingFreelancer {
     ) external {
         escrow.submitMilestone(projectId, milestoneId);
     }
+
+    function claim(
+        MilestoneEscrow escrow,
+        uint256 projectId,
+        uint256 milestoneId
+    ) external {
+        escrow.claimAfterTimeout(projectId, milestoneId);
+    }
 }
