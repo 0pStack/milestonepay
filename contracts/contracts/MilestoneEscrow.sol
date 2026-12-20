@@ -34,6 +34,7 @@ contract MilestoneEscrow {
 
     uint256 public constant REVIEW_PERIOD = 7 days;
     uint256 public constant MAX_MILESTONES = 10;
+    uint256 public constant MAX_TITLE_LENGTH = 100;
 
     uint256 public projectCount;
 
@@ -45,6 +46,13 @@ contract MilestoneEscrow {
     error NotArbiter();
     error InvalidProjectStatus();
     error InvalidMilestoneState();
+    error ProjectNotFound();
+    error ZeroAddress();
+    error DuplicateAddress();
+    error TitleTooLong();
+    error InvalidMilestoneCount();
+    error ZeroAmount();
+    error IncorrectPayment();
 
     event ProjectCreated(
         uint256 projectId,
@@ -76,4 +84,92 @@ contract MilestoneEscrow {
         address winner,
         uint256 amount
     );
+
+    modifier projectExists(uint256 projectId) {
+        if (projects[projectId].client == address(0)) revert ProjectNotFound();
+        _;
+    }
+
+    function createProject(
+        string calldata title,
+        address freelancer,
+        address arbiter,
+        uint256[] calldata amounts
+    ) external payable returns (uint256 projectId) {
+        if (freelancer == address(0) || arbiter == address(0)) {
+            revert ZeroAddress();
+        }
+        if (
+            freelancer == msg.sender ||
+            arbiter == msg.sender ||
+            freelancer == arbiter
+        ) {
+            revert DuplicateAddress();
+        }
+        if (bytes(title).length > MAX_TITLE_LENGTH) revert TitleTooLong();
+        if (amounts.length == 0 || amounts.length > MAX_MILESTONES) {
+            revert InvalidMilestoneCount();
+        }
+
+        uint256 total = 0;
+        for (uint256 i = 0; i < amounts.length; i++) {
+            if (amounts[i] == 0) revert ZeroAmount();
+            total += amounts[i];
+        }
+        if (msg.value != total) revert IncorrectPayment();
+
+        projectId = ++projectCount;
+
+        projects[projectId] = Project({
+            client: msg.sender,
+            freelancer: freelancer,
+            arbiter: arbiter,
+            title: title,
+            status: ProjectStatus.Created
+        });
+
+        for (uint256 i = 0; i < amounts.length; i++) {
+            milestones[projectId].push(
+                Milestone({
+                    amount: amounts[i],
+                    state: MilestoneState.Pending,
+                    submittedAt: 0
+                })
+            );
+        }
+
+        emit ProjectCreated(
+            projectId,
+            msg.sender,
+            freelancer,
+            arbiter,
+            msg.value
+        );
+    }
+
+    function acceptProject(
+        uint256 projectId
+    ) external projectExists(projectId) {
+        Project storage project = projects[projectId];
+        if (msg.sender != project.freelancer) revert NotFreelancer();
+        if (project.status != ProjectStatus.Created) {
+            revert InvalidProjectStatus();
+        }
+
+        project.status = ProjectStatus.Active;
+
+        emit ProjectAccepted(projectId);
+    }
+
+    function getProject(
+        uint256 projectId
+    ) external view projectExists(projectId) returns (Project memory) {
+        return projects[projectId];
+    }
+
+    function getMilestones(
+        uint256 projectId
+    ) external view projectExists(projectId) returns (Milestone[] memory) {
+        return milestones[projectId];
+    }
 }
