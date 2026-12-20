@@ -57,6 +57,9 @@ contract MilestoneEscrow is ReentrancyGuardTransient {
     error IncorrectPayment();
     error MilestoneNotFound();
     error TransferFailed();
+    error ReviewPeriodNotOver();
+    error ReviewPeriodOver();
+    error InvalidWinner();
 
     event ProjectCreated(
         uint256 projectId,
@@ -103,6 +106,11 @@ contract MilestoneEscrow is ReentrancyGuardTransient {
         if (msg.sender != projects[projectId].freelancer) {
             revert NotFreelancer();
         }
+        _;
+    }
+
+    modifier onlyArbiter(uint256 projectId) {
+        if (msg.sender != projects[projectId].arbiter) revert NotArbiter();
         _;
     }
 
@@ -227,6 +235,82 @@ contract MilestoneEscrow is ReentrancyGuardTransient {
         emit MilestonePaid(projectId, milestoneId, amount);
 
         _sendEth(projects[projectId].freelancer, amount);
+    }
+
+    function claimAfterTimeout(
+        uint256 projectId,
+        uint256 milestoneId
+    )
+        external
+        nonReentrant
+        projectExists(projectId)
+        onlyFreelancer(projectId)
+        milestoneExists(projectId, milestoneId)
+    {
+        Milestone storage milestone = milestones[projectId][milestoneId];
+        if (milestone.state != MilestoneState.Submitted) {
+            revert InvalidMilestoneState();
+        }
+        if (block.timestamp < milestone.submittedAt + REVIEW_PERIOD) {
+            revert ReviewPeriodNotOver();
+        }
+
+        uint256 amount = milestone.amount;
+        milestone.state = MilestoneState.Paid;
+
+        emit MilestonePaid(projectId, milestoneId, amount);
+
+        _sendEth(projects[projectId].freelancer, amount);
+    }
+
+    function openDispute(
+        uint256 projectId,
+        uint256 milestoneId
+    )
+        external
+        projectExists(projectId)
+        onlyClient(projectId)
+        milestoneExists(projectId, milestoneId)
+    {
+        Milestone storage milestone = milestones[projectId][milestoneId];
+        if (milestone.state != MilestoneState.Submitted) {
+            revert InvalidMilestoneState();
+        }
+        if (block.timestamp >= milestone.submittedAt + REVIEW_PERIOD) {
+            revert ReviewPeriodOver();
+        }
+
+        milestone.state = MilestoneState.Disputed;
+
+        emit DisputeOpened(projectId, milestoneId);
+    }
+
+    function resolveDispute(
+        uint256 projectId,
+        uint256 milestoneId,
+        address winner
+    )
+        external
+        nonReentrant
+        projectExists(projectId)
+        onlyArbiter(projectId)
+        milestoneExists(projectId, milestoneId)
+    {
+        Project storage project = projects[projectId];
+        Milestone storage milestone = milestones[projectId][milestoneId];
+        if (milestone.state != MilestoneState.Disputed) {
+            revert InvalidMilestoneState();
+        }
+        if (winner != project.client && winner != project.freelancer) {
+            revert InvalidWinner();
+        }
+
+        uint256 amount = milestone.amount;
+        milestone.state = MilestoneState.Resolved;
+
+        emit DisputeResolved(projectId, milestoneId, winner, amount);
+
+        _sendEth(winner, amount);
     }
 
     function getProject(

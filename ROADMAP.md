@@ -36,10 +36,18 @@ its sub-issues are the work.
 
 No implementation starts before M0 is closed (tutor approval).
 
-## Now (2026-11-18)
+## Now (2026-12-20)
 
-Finishing the project plan (#6) for submission. After that: the board's **Backlog** view, top
-down, sorted by milestone, then priority, then recommended order.
+Stage B, M1. #10-#13 are merged; #14 (timeout and disputes) is in progress, then #15. About four
+days behind sprint 1. Plan to the 30 Dec hand-in:
+
+- 20-21 Dec: finish the contract logic (#14, #15).
+- 22-24 Dec: frontend base (#18, #19, #20) against a local Hardhat chain; Sepolia deploy (#17) and the #16 gap check on 24 Dec.
+- 25-27 Dec: screens (#21, #22, #24, #23, #26).
+- 28 Dec: Vitest and a full manual test on Sepolia (#25).
+- 28-30 Dec: README and NatSpec (#27), report and Pecha Kucha (#28).
+
+Secrets for #17 load through the Hardhat keystore (decided on #17).
 
 ## Open decisions
 
