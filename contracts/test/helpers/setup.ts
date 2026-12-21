@@ -8,13 +8,19 @@ export const TWO_ETH = ethers.parseEther("2");
 export const THREE_ETH = ethers.parseEther("3");
 export const REVIEW_PERIOD = 7n * 24n * 60n * 60n;
 
-export const ProjectStatus = { Created: 0n, Active: 1n } as const;
+export const ProjectStatus = {
+  Created: 0n,
+  Active: 1n,
+  Completed: 2n,
+  Cancelled: 3n,
+} as const;
 export const MilestoneState = {
   Pending: 0n,
   Submitted: 1n,
   Paid: 2n,
   Disputed: 3n,
   Resolved: 4n,
+  Cancelled: 5n,
 } as const;
 
 async function reviewDeadline(escrow: MilestoneEscrow) {
@@ -56,6 +62,26 @@ export async function submittedMilestoneFixture() {
   return { ...deployed, deadline };
 }
 
+export async function paidMilestoneFixture() {
+  const submitted = await submittedMilestoneFixture();
+  await submitted.escrow.connect(submitted.client).approveMilestone(1n, 0n);
+  return submitted;
+}
+
+export async function bothSubmittedFixture() {
+  const submitted = await submittedMilestoneFixture();
+  await submitted.escrow.connect(submitted.freelancer).submitMilestone(1n, 1n);
+  return submitted;
+}
+
+export async function completedProjectFixture() {
+  const submitted = await bothSubmittedFixture();
+  const { escrow, client } = submitted;
+  await escrow.connect(client).approveMilestone(1n, 0n);
+  await escrow.connect(client).approveMilestone(1n, 1n);
+  return submitted;
+}
+
 export async function disputedMilestoneFixture() {
   const submitted = await submittedMilestoneFixture();
   await submitted.escrow.connect(submitted.client).openDispute(1n, 0n);
@@ -95,6 +121,21 @@ export async function reentrantFixture() {
   await escrow.connect(freelancer).submitMilestone(2n, 0n);
   const deadline = await reviewDeadline(escrow);
   return { ...deployed, attacker, deadline };
+}
+
+export async function reentrantClientFixture() {
+  const deployed = await deployEscrowFixture();
+  const { escrow, freelancer, arbiter } = deployed;
+  const attacker = await ethers.deployContract("ReentrantReceiver", [escrow]);
+  await attacker.createProject(freelancer.address, arbiter.address, [ONE_ETH], {
+    value: ONE_ETH,
+  });
+  await attacker.createProject(freelancer.address, arbiter.address, [ONE_ETH], {
+    value: ONE_ETH,
+  });
+  await escrow.connect(freelancer).acceptProject(2n);
+  await escrow.connect(freelancer).submitMilestone(2n, 0n);
+  return { ...deployed, attacker };
 }
 
 export async function expectNestedApprovalWorks(

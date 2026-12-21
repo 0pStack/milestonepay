@@ -60,6 +60,7 @@ contract MilestoneEscrow is ReentrancyGuardTransient {
     error ReviewPeriodNotOver();
     error ReviewPeriodOver();
     error InvalidWinner();
+    error MilestoneInReview();
 
     event ProjectCreated(
         uint256 projectId,
@@ -233,6 +234,7 @@ contract MilestoneEscrow is ReentrancyGuardTransient {
         milestone.state = MilestoneState.Paid;
 
         emit MilestonePaid(projectId, milestoneId, amount);
+        _completeIfFinished(projectId);
 
         _sendEth(projects[projectId].freelancer, amount);
     }
@@ -259,6 +261,7 @@ contract MilestoneEscrow is ReentrancyGuardTransient {
         milestone.state = MilestoneState.Paid;
 
         emit MilestonePaid(projectId, milestoneId, amount);
+        _completeIfFinished(projectId);
 
         _sendEth(projects[projectId].freelancer, amount);
     }
@@ -309,8 +312,43 @@ contract MilestoneEscrow is ReentrancyGuardTransient {
         milestone.state = MilestoneState.Resolved;
 
         emit DisputeResolved(projectId, milestoneId, winner, amount);
+        _completeIfFinished(projectId);
 
         _sendEth(winner, amount);
+    }
+
+    function cancelProject(
+        uint256 projectId
+    ) external nonReentrant projectExists(projectId) onlyClient(projectId) {
+        Project storage project = projects[projectId];
+        if (
+            project.status != ProjectStatus.Created &&
+            project.status != ProjectStatus.Active
+        ) {
+            revert InvalidProjectStatus();
+        }
+
+        Milestone[] storage list = milestones[projectId];
+        uint256 refund = 0;
+        for (uint256 i = 0; i < list.length; i++) {
+            MilestoneState state = list[i].state;
+            if (
+                state == MilestoneState.Submitted ||
+                state == MilestoneState.Disputed
+            ) {
+                revert MilestoneInReview();
+            }
+            if (state == MilestoneState.Pending) {
+                refund += list[i].amount;
+                list[i].state = MilestoneState.Cancelled;
+            }
+        }
+
+        project.status = ProjectStatus.Cancelled;
+
+        emit ProjectCancelled(projectId, refund);
+
+        _sendEth(project.client, refund);
     }
 
     function getProject(
@@ -323,6 +361,22 @@ contract MilestoneEscrow is ReentrancyGuardTransient {
         uint256 projectId
     ) external view projectExists(projectId) returns (Milestone[] memory) {
         return milestones[projectId];
+    }
+
+    function _completeIfFinished(uint256 projectId) private {
+        Milestone[] storage list = milestones[projectId];
+        for (uint256 i = 0; i < list.length; i++) {
+            MilestoneState state = list[i].state;
+            if (
+                state != MilestoneState.Paid && state != MilestoneState.Resolved
+            ) {
+                return;
+            }
+        }
+
+        projects[projectId].status = ProjectStatus.Completed;
+
+        emit ProjectCompleted(projectId);
     }
 
     function _sendEth(address to, uint256 amount) private {
