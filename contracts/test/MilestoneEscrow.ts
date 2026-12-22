@@ -597,7 +597,7 @@ describe("MilestoneEscrow", function () {
       expect(second.state).to.equal(MilestoneState.Pending);
     });
 
-    it("pays out every milestone and leaves the project active", async function () {
+    it("pays out every milestone and completes the project", async function () {
       const { escrow, client, freelancer } = await networkHelpers.loadFixture(
         submittedMilestoneFixture,
       );
@@ -613,7 +613,7 @@ describe("MilestoneEscrow", function () {
 
       expect(await ethers.provider.getBalance(escrow)).to.equal(0n);
       expect((await escrow.getProject(1n)).status).to.equal(
-        ProjectStatus.Active,
+        ProjectStatus.Completed,
       );
     });
 

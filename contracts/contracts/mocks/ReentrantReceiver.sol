@@ -36,6 +36,10 @@ contract ReentrantReceiver {
         escrow.claimAfterTimeout(projectId, milestoneId);
     }
 
+    function cancel(uint256 projectId) external {
+        escrow.cancelProject(projectId);
+    }
+
     receive() external payable {
         escrow.approveMilestone(ownProjectId, 0);
     }
