@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatEth, shortAddress } from "./format";
+import { formatEth, formatTotal, shortAddress, shortHash } from "./format";
 
 describe("formatEth", () => {
   it("shows zero", () => {
@@ -31,5 +31,31 @@ describe("shortAddress", () => {
 
   it("returns anything that is not an address unchanged", () => {
     expect(shortAddress("not an address")).toBe("not an address");
+  });
+});
+
+describe("formatTotal", () => {
+  it("adds every milestone, whatever its state", () => {
+    const ETH = 10n ** 18n;
+    expect(
+      formatTotal([
+        { id: 0, amount: ETH, state: "Paid", submittedAt: 1n },
+        { id: 1, amount: ETH / 2n, state: "Cancelled", submittedAt: 0n },
+      ]),
+    ).toBe("1.5 ETH");
+  });
+
+  it("shows zero for no milestones", () => {
+    expect(formatTotal([])).toBe("0 ETH");
+  });
+});
+
+describe("shortHash", () => {
+  it("keeps the start and the end of a transaction hash", () => {
+    expect(shortHash(`0x${"ab".repeat(32)}`)).toBe("0xabababab…abababab");
+  });
+
+  it("leaves a short value alone", () => {
+    expect(shortHash("0xabc")).toBe("0xabc");
   });
 });

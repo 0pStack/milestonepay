@@ -36,12 +36,16 @@ describe.skipIf(typeof rpcUrl !== "string")(
 
     async function newProject(amounts: readonly bigint[]): Promise<bigint> {
       const client = await connectAs(0);
-      return createProject(client, {
+      const id = await createProject(client, {
         title: "Logo redesign",
         freelancer: await addressOf(1),
         arbiter: await addressOf(2),
         amounts,
       });
+      if (id === null) {
+        throw new Error("The ProjectCreated event was missing");
+      }
+      return id;
     }
 
     it("runs a project from create to completed", async () => {
@@ -102,7 +106,11 @@ describe.skipIf(typeof rpcUrl !== "string")(
     it("cancels a project and lists projects by role", async () => {
       const client = await connectAs(0);
       const id = await newProject([parseEther("1")]);
-      await cancelProject(client, id);
+      const sent: string[] = [];
+      const receipt = await cancelProject(client, id, (hash) =>
+        sent.push(hash),
+      );
+      expect(sent).toEqual([receipt.hash]);
       expect((await getProject(client, id)).status).toBe("Cancelled");
 
       const freelancerAddress = await addressOf(1);

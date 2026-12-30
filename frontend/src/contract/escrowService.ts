@@ -45,6 +45,12 @@ interface WriteOverrides {
   readonly value?: bigint;
 }
 
+export type OnSent = (hash: string) => void;
+
+interface SendOptions extends WriteOverrides {
+  readonly onSent?: OnSent;
+}
+
 const CONFIRMATIONS = 1;
 const WAIT_TIMEOUT_MS = 180_000;
 
@@ -161,10 +167,12 @@ async function send(
   escrow: Escrow,
   name: WriteName,
   args: readonly unknown[],
-  overrides: WriteOverrides = {},
+  { onSent, ...overrides }: SendOptions = {},
 ): Promise<TransactionReceipt> {
   await assertDeployed(escrow);
-  return confirmTransaction(await submit(escrow, name, args, overrides));
+  const tx = await submit(escrow, name, args, overrides);
+  onSent?.(tx.hash);
+  return confirmTransaction(tx);
 }
 
 export async function getProjectCount(escrow: Escrow): Promise<bigint> {
@@ -213,7 +221,8 @@ export async function getChainTime(provider: Provider): Promise<bigint> {
 export async function createProject(
   escrow: Escrow,
   input: NewProjectInput,
-): Promise<bigint> {
+  onSent?: OnSent,
+): Promise<bigint | null> {
   if (!isAddress(input.freelancer) || !isAddress(input.arbiter)) {
     throw new Error(walletMessages.badAddress);
   }
@@ -222,52 +231,60 @@ export async function createProject(
     escrow,
     "createProject",
     [input.title, input.freelancer, input.arbiter, [...input.amounts]],
-    { value: total },
+    { value: total, onSent },
   );
   try {
     return projectIdFromLogs(receipt.logs, escrow.address);
   } catch (error) {
-    throw new Error(walletMessages.noProjectId, { cause: error });
+    console.error("Project created, but its id could not be read", error);
+    return null;
   }
 }
 
 export function acceptProject(
   escrow: Escrow,
   projectId: bigint,
+  onSent?: OnSent,
 ): Promise<TransactionReceipt> {
-  return send(escrow, "acceptProject", [projectId]);
+  return send(escrow, "acceptProject", [projectId], { onSent });
 }
 
 export function submitMilestone(
   escrow: Escrow,
   projectId: bigint,
   milestoneId: number,
+  onSent?: OnSent,
 ): Promise<TransactionReceipt> {
-  return send(escrow, "submitMilestone", [projectId, milestoneId]);
+  return send(escrow, "submitMilestone", [projectId, milestoneId], { onSent });
 }
 
 export function approveMilestone(
   escrow: Escrow,
   projectId: bigint,
   milestoneId: number,
+  onSent?: OnSent,
 ): Promise<TransactionReceipt> {
-  return send(escrow, "approveMilestone", [projectId, milestoneId]);
+  return send(escrow, "approveMilestone", [projectId, milestoneId], { onSent });
 }
 
 export function claimAfterTimeout(
   escrow: Escrow,
   projectId: bigint,
   milestoneId: number,
+  onSent?: OnSent,
 ): Promise<TransactionReceipt> {
-  return send(escrow, "claimAfterTimeout", [projectId, milestoneId]);
+  return send(escrow, "claimAfterTimeout", [projectId, milestoneId], {
+    onSent,
+  });
 }
 
 export function openDispute(
   escrow: Escrow,
   projectId: bigint,
   milestoneId: number,
+  onSent?: OnSent,
 ): Promise<TransactionReceipt> {
-  return send(escrow, "openDispute", [projectId, milestoneId]);
+  return send(escrow, "openDispute", [projectId, milestoneId], { onSent });
 }
 
 export function resolveDispute(
@@ -275,13 +292,17 @@ export function resolveDispute(
   projectId: bigint,
   milestoneId: number,
   winner: string,
+  onSent?: OnSent,
 ): Promise<TransactionReceipt> {
-  return send(escrow, "resolveDispute", [projectId, milestoneId, winner]);
+  return send(escrow, "resolveDispute", [projectId, milestoneId, winner], {
+    onSent,
+  });
 }
 
 export function cancelProject(
   escrow: Escrow,
   projectId: bigint,
+  onSent?: OnSent,
 ): Promise<TransactionReceipt> {
-  return send(escrow, "cancelProject", [projectId]);
+  return send(escrow, "cancelProject", [projectId], { onSent });
 }

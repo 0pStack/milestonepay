@@ -47,11 +47,13 @@ export const walletMessages = {
   replaced: "The transaction was cancelled or replaced in your wallet.",
   notConfirmed:
     "The transaction was sent but is not confirmed yet. Check your wallet before you try again.",
-  noProjectId:
-    "The project was created, but its number could not be read. Find it under My projects.",
   refused: "The contract refused this transaction.",
   generic: "Something went wrong. Try again.",
 } as const;
+
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : walletMessages.generic;
+}
 
 export class TransactionPendingError extends Error {
   readonly hash: string;

@@ -1,4 +1,4 @@
-import type { JsonRpcSigner } from "ethers";
+import type { JsonRpcSigner, Provider } from "ethers";
 import { createContext, useContext } from "react";
 import type { Escrow } from "../contract/escrowService";
 
@@ -29,4 +29,18 @@ export function useWallet(): WalletContextValue {
     throw new Error("useWallet must be used inside WalletProvider");
   }
   return value;
+}
+
+export interface ConnectedWallet {
+  readonly account: string;
+  readonly escrow: Escrow;
+  readonly provider: Provider;
+}
+
+export function useConnected(): ConnectedWallet {
+  const { wallet, escrow } = useWallet();
+  if (wallet.status !== "connected" || escrow === null) {
+    throw new Error("useConnected must be used inside a ready NetworkGuard");
+  }
+  return { account: wallet.account, escrow, provider: wallet.signer.provider };
 }

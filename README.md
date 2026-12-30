@@ -54,7 +54,7 @@ at the start decides who gets the funds.
 | Part | State |
 |------|-------|
 | Smart contract, `contracts/` | Done: create, accept, submit, approve, claim after the review period, dispute, resolve and cancel with refund. 100 tests, 100% line coverage. Ignition deploy module. |
-| Frontend, `frontend/` | In progress: routing, layout and home page, MetaMask connection with a network check, and a typed service for every contract function. The project screens are next. |
+| Frontend, `frontend/` | Works end to end on a local Hardhat chain: home page, MetaMask connection with a network check, a new project form, a project page with the actions each role can take (accept, submit, approve, dispute, claim, resolve, cancel), My projects, and a transaction status. 131 unit tests. |
 | Sepolia deploy | Not yet. |
 
 The plan is in [ROADMAP.md](ROADMAP.md); live state is on the

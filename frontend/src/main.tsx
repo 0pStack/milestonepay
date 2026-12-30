@@ -10,6 +10,7 @@ import "./styles/layout.css";
 import "./styles/components.css";
 import "./styles/home.css";
 import "./styles/pages.css";
+import "./styles/project.css";
 
 const router = createBrowserRouter(routes);
 const root = document.getElementById("root");
