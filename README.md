@@ -5,7 +5,8 @@
 **Milestone-based escrow for freelance design work, on Ethereum.**<br>
 A client locks the payment for a job in a smart contract; each milestone is released to the freelancer on approval, after a 7-day review timeout, or by an arbiter's decision.
 
-**Live site: [milestonepay-seven.vercel.app](https://milestonepay-seven.vercel.app/)**
+**Live site: [milestonepay-seven.vercel.app](https://milestonepay-seven.vercel.app/)**<br>
+**Contract on Sepolia: [`0xd5f47C81d306E2E4D0A5f32FE9537c7470Fa1Ae7`](https://sepolia.etherscan.io/address/0xd5f47C81d306E2E4D0A5f32FE9537c7470Fa1Ae7#code)** (source verified on Etherscan)
 
 [![CI](https://github.com/0pStack/milestonepay/actions/workflows/ci.yml/badge.svg)](https://github.com/0pStack/milestonepay/actions/workflows/ci.yml)
 ![visibility](https://img.shields.io/badge/repo-public-2563eb)
@@ -87,8 +88,8 @@ Browser: React app (Vercel)  ──  MetaMask signs  ──►  MilestoneEscrow 
 |------|-------|
 | Smart contract, `contracts/` | Done: create, accept, submit, approve, claim after the review period, dispute, resolve and cancel with refund. 100 tests, 100% line coverage. Ignition deploy module. |
 | Frontend, `frontend/` | Works end to end on a local Hardhat chain: home page, MetaMask connection with a network check, a new project form, a project page with the actions each role can take (accept, submit, approve, dispute, claim, resolve, cancel), My projects, a transaction status, and a local demo mode (`npm run demo`). 140 unit tests. |
-| Frontend hosting | Live on Vercel at [milestonepay-seven.vercel.app](https://milestonepay-seven.vercel.app/), built from `main`. Until the contract is on Sepolia, the app pages say it is not deployed on this network. |
-| Sepolia deploy | Not yet. |
+| Frontend hosting | Live on Vercel at [milestonepay-seven.vercel.app](https://milestonepay-seven.vercel.app/), built from `main`, and connected to the Sepolia contract. |
+| Sepolia deploy | Done on 30 Dec 2026 with Ignition. The address and the Etherscan link are at the top of this page. |
 
 The plan is in [ROADMAP.md](ROADMAP.md); live state is on the
 [board](https://github.com/users/0pStack/projects/9).
