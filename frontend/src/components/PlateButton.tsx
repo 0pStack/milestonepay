@@ -8,6 +8,7 @@ interface PlateButtonProps {
   variant?: "solid" | "ghost";
   small?: boolean;
   disabled?: boolean;
+  pressed?: boolean;
 }
 
 export function PlateButton({
@@ -17,6 +18,7 @@ export function PlateButton({
   variant = "solid",
   small = false,
   disabled = false,
+  pressed,
 }: PlateButtonProps): ReactElement {
   return (
     <button
@@ -24,6 +26,7 @@ export function PlateButton({
       className={`btn btn--${variant}${small ? " btn--small" : ""}`}
       onClick={onClick}
       disabled={disabled}
+      aria-pressed={pressed}
     >
       <ButtonFace label={children} />
     </button>

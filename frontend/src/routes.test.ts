@@ -14,6 +14,7 @@ describe("routes", () => {
     ["/projects", "projects"],
     ["/projects/new", "projects/new"],
     ["/projects/7", "projects/:id"],
+    ["/demo", "demo"],
     ["/projects/new/x", "*"],
     ["/somewhere", "*"],
   ])("sends %s to %s", (pathname, expected) => {

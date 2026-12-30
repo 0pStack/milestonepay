@@ -1,0 +1,8 @@
+{
+  "name": "milestonepay",
+  "private": true,
+  "description": "Milestone escrow for freelancers. Run npm run demo to start a local chain, deploy the contract and open the demo page.",
+  "scripts": {
+    "demo": "node scripts/demo.mjs"
+  }
+}
