@@ -7,6 +7,7 @@
     "test": "hardhat test",
     "coverage": "hardhat test --coverage",
     "export-abi": "hardhat run scripts/export-abi.ts",
+    "deploy:sepolia": "hardhat ignition deploy ignition/modules/MilestoneEscrow.ts --network sepolia --verify",
     "lint": "eslint .",
     "typecheck": "hardhat build && tsc --noEmit",
     "format": "prettier --write .",

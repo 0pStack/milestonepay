@@ -130,8 +130,15 @@ cd contracts
 npx hardhat keystore set SEPOLIA_RPC_URL
 npx hardhat keystore set SEPOLIA_PRIVATE_KEY
 npx hardhat keystore set ETHERSCAN_API_KEY
-npx hardhat ignition deploy ignition/modules/MilestoneEscrow.ts --network sepolia --verify
+npm run deploy:sepolia
 ```
+
+`deploy:sepolia` builds with the optimizer (the `production` profile), deploys with Ignition and
+verifies the source on Etherscan, Blockscout and Sourcify. Ignition records the deployment in
+`ignition/deployments/chain-11155111`, which is committed. If the address is printed but
+verification fails, do not deploy again: run `npm run deploy:sepolia` once more, which resumes the
+recorded deployment and only retries verification, or run
+`npx hardhat verify --network sepolia <address>`.
 
 After a change to the contract, `npm run export-abi` in `contracts` writes the ABI the frontend
 uses to `frontend/src/contract/abi.ts`.
