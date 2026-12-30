@@ -42,8 +42,6 @@ export const site = {
   name: "MilestonePay",
   description:
     "Milestone payments for freelance design work. The client locks the budget in a smart contract and each milestone is paid when it is approved.",
-  network: "Sepolia testnet",
-  contractAddress: null as string | null,
   repoUrl: "https://github.com/0pStack/milestonepay",
   nav: [
     { to: "/projects", label: "My projects" },
@@ -151,4 +149,23 @@ export const pages = {
     text: "This page never made it to print. Check the address, or go back to the start.",
     backLabel: "Back to the start",
   },
+} as const;
+
+export const walletCopy = {
+  connect: "Connect wallet",
+  waiting: "Waiting for wallet",
+  install: "Get MetaMask",
+  installUrl: "https://metamask.io/download/",
+  unavailableHeading: "No wallet found",
+  unavailableText:
+    "MilestonePay needs a browser wallet such as MetaMask to sign transactions.",
+  wrongNetworkHeading: "Wrong network",
+  wrongNetworkText: "Your wallet is on a network MilestonePay does not use.",
+  switchTo: "Switch to",
+  notDeployedHeading: "Not on this network yet",
+  notDeployedText: "The contract is not deployed on this network yet.",
+  readyHeading: "Wallet connected",
+  readyText: "Your wallet is connected and on the right network.",
+  unsupportedNetwork: "Unsupported network",
+  notDeployed: "Not deployed yet",
 } as const;

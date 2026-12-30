@@ -13,6 +13,29 @@
   view-transition-name: site-header;
 }
 
+.site-header > nav {
+  margin-left: auto;
+}
+
+.wallet-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 44px;
+  font-size: var(--t-s);
+}
+
+.wallet-chip__network {
+  color: var(--c-muted);
+}
+
+.wallet-alert {
+  padding: calc(var(--u) * 1.5) var(--gutter);
+  color: var(--c-accent);
+  font-weight: 600;
+  box-shadow: 0 1px 0 var(--c-line);
+}
+
 .wordmark {
   display: inline-flex;
   align-items: center;
@@ -172,6 +195,21 @@ main {
 }
 
 @media (max-width: 767px) {
+  .site-header {
+    flex-wrap: wrap;
+    column-gap: calc(var(--u) * 2);
+  }
+
+  .site-header > nav {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .wallet-chip__network {
+    display: none;
+  }
+
   .site-nav {
     gap: calc(var(--u) * 3.5);
   }

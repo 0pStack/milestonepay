@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { Link, NavLink } from "react-router";
 import { RegisterMark } from "../components/RegisterMark";
+import { WalletButton } from "../components/WalletButton";
 import { site } from "../content/site";
 
 export function Header(): ReactElement {
@@ -27,6 +28,7 @@ export function Header(): ReactElement {
           ))}
         </ul>
       </nav>
+      <WalletButton />
     </header>
   );
 }

@@ -53,8 +53,8 @@ at the start decides who gets the funds.
 
 | Part | State |
 |------|-------|
-| Smart contract, `contracts/` | Done: create, accept, submit, approve, claim after the review period, dispute, resolve and cancel with refund. 99 tests, 100% line coverage. |
-| Frontend, `frontend/` | In progress: routing, layout, home page and the page shells are done. Wallet connection and contract calls are next. |
+| Smart contract, `contracts/` | Done: create, accept, submit, approve, claim after the review period, dispute, resolve and cancel with refund. 100 tests, 100% line coverage. Ignition deploy module. |
+| Frontend, `frontend/` | In progress: routing, layout and home page, MetaMask connection with a network check, and a typed service for every contract function. The project screens are next. |
 | Sepolia deploy | Not yet. |
 
 The plan is in [ROADMAP.md](ROADMAP.md); live state is on the
@@ -83,3 +83,35 @@ npm run dev
 ```
 
 Then open http://localhost:5173. Unit tests: `npm test`.
+
+### Use the dApp on a local chain
+
+1. In `contracts`, start a local chain: `npx hardhat node`. Leave it running.
+2. In a second terminal in `contracts`, deploy:
+   `npx hardhat ignition deploy ignition/modules/MilestoneEscrow.ts --network localhost`.
+   The contract lands at `0x5FbDB2315678afecb367f032d93F642f64180aa3`, the address the frontend expects.
+3. In MetaMask, add the network `http://127.0.0.1:8545` with chain id 31337, and import one of
+   the test accounts that `hardhat node` prints. Never send real funds to these accounts.
+4. Start the frontend with `npm run dev` and connect the wallet.
+
+After a restart of `hardhat node`, clear the activity data of the test accounts in MetaMask, or
+MetaMask uses old nonces.
+
+With the local chain running, `VITE_LOCAL_RPC=http://127.0.0.1:8545 npx vitest run src/contract/escrowService.local.test.ts`
+in `frontend` runs the integration test: the whole project lifecycle and real reverts through the
+contract service.
+
+### Deploy to Sepolia
+
+Secrets go in the encrypted Hardhat keystore, never in a file in the repo. Use a test-only wallet.
+
+```
+cd contracts
+npx hardhat keystore set SEPOLIA_RPC_URL
+npx hardhat keystore set SEPOLIA_PRIVATE_KEY
+npx hardhat keystore set ETHERSCAN_API_KEY
+npx hardhat ignition deploy ignition/modules/MilestoneEscrow.ts --network sepolia --verify
+```
+
+After a change to the contract, `npm run export-abi` in `contracts` writes the ABI the frontend
+uses to `frontend/src/contract/abi.ts`.

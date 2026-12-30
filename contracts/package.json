@@ -6,6 +6,7 @@
     "build": "hardhat build",
     "test": "hardhat test",
     "coverage": "hardhat test --coverage",
+    "export-abi": "hardhat run scripts/export-abi.ts",
     "lint": "eslint .",
     "typecheck": "hardhat build && tsc --noEmit",
     "format": "prettier --write .",
