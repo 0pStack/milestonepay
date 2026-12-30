@@ -52,6 +52,7 @@ seven days the freelancer can claim it, and if the agency disputes a delivery, a
 at the start decides who gets the funds.
 
 How to use it as a client, a freelancer or an arbiter, with screenshots: [docs/manual.md](docs/manual.md).
+The manual test on Sepolia follows [docs/sepolia-test.md](docs/sepolia-test.md).
 
 ## Architecture
 
