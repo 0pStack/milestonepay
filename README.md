@@ -51,6 +51,35 @@ as delivered; the agency approves it and that part is paid out at once. If the a
 seven days the freelancer can claim it, and if the agency disputes a delivery, a neutral arbiter chosen
 at the start decides who gets the funds.
 
+How to use it as a client, a freelancer or an arbiter, with screenshots: [docs/manual.md](docs/manual.md).
+
+## Architecture
+
+There is no backend and no database. The React app in the browser talks to one contract on
+Sepolia through MetaMask, and the contract is the only place where projects and money live.
+
+```
+Browser: React app (Vercel)  ──  MetaMask signs  ──►  MilestoneEscrow (Sepolia)
+        reads state ◄──────────────────────────────  getProject, getMilestones, projectCount
+```
+
+- **`contracts/`:** `contracts/MilestoneEscrow.sol` (Solidity 0.8.39 with OpenZeppelin
+  `ReentrancyGuardTransient`, NatSpec on every public function), 100 tests in `test/`, the Ignition
+  deploy module in `ignition/modules/`, and `scripts/export-abi.ts`, which writes the ABI the
+  frontend uses.
+- **`frontend/`:** React 19, Vite, TypeScript and React Router, with ethers v6.
+  - `src/wallet/` connects MetaMask and checks the network.
+  - `src/contract/` is the service layer: the ABI, the address per chain, one function per contract
+    call, and readable error messages.
+  - `src/pages/` and `src/project/` hold the screens.
+  - `src/lib/` holds the logic that has unit tests, such as which buttons a role sees and the
+    review countdown.
+  - `src/demo/` is the local demo mode. It only exists in development builds.
+- **Data flow:** each page reads straight from the contract. Each action is one transaction that
+  the user signs in MetaMask, and the page reloads the project once the transaction is confirmed.
+  "My projects" reads `projectCount` and every project, then keeps those where the wallet is the
+  client, the freelancer or the arbiter.
+
 ## Status
 
 | Part | State |
