@@ -8,8 +8,12 @@ describe("getDeployment", () => {
     );
   });
 
-  it("knows Sepolia", () => {
-    expect(getDeployment(11155111)?.name).toBe("Sepolia testnet");
+  it("knows the Sepolia deployment", () => {
+    expect(getDeployment(11155111)).toEqual({
+      chainId: 11155111,
+      name: "Sepolia testnet",
+      address: "0xd5f47C81d306E2E4D0A5f32FE9537c7470Fa1Ae7",
+    });
   });
 
   it("gives null for any other chain", () => {
