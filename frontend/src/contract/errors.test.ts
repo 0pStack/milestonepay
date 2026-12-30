@@ -4,6 +4,7 @@ import { milestoneEscrowAbi } from "./abi";
 import {
   TransactionPendingError,
   contractErrorMessages,
+  errorMessage,
   describeError,
   walletMessages,
 } from "./errors";
@@ -101,4 +102,16 @@ describe("describeError", () => {
       expect(describeError(error)).toBe(walletMessages.generic);
     },
   );
+});
+
+describe("errorMessage", () => {
+  it("shows the message the service already made readable", () => {
+    expect(errorMessage(new Error(walletMessages.funds))).toBe(
+      walletMessages.funds,
+    );
+  });
+
+  it("falls back for values that are not errors", () => {
+    expect(errorMessage("boom")).toBe(walletMessages.generic);
+  });
 });

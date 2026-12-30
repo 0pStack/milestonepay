@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { AppSheet } from "../components/AppSheet";
 import { pages } from "../content/site";
 import { usePageMeta } from "../lib/usePageMeta";
+import { ProjectList } from "../project/ProjectList";
 
 export function MyProjects(): ReactElement {
   const page = pages.projects;
@@ -13,6 +14,8 @@ export function MyProjects(): ReactElement {
       lead={page.lead}
       emptyHeading={page.emptyHeading}
       emptyText={page.emptyText}
-    />
+    >
+      <ProjectList />
+    </AppSheet>
   );
 }

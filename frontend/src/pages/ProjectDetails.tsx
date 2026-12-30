@@ -4,6 +4,7 @@ import { AppSheet } from "../components/AppSheet";
 import { pages } from "../content/site";
 import { parseProjectId } from "../lib/projectId";
 import { usePageMeta } from "../lib/usePageMeta";
+import { ProjectView } from "../project/ProjectView";
 import { NotFound } from "./NotFound";
 
 export function ProjectDetails(): ReactElement {
@@ -27,6 +28,8 @@ function ProjectSheet({ id }: ProjectSheetProps): ReactElement {
       emptyHeading={page.emptyHeading}
       emptyText={page.emptyText}
       back={page.back}
-    />
+    >
+      <ProjectView id={id} />
+    </AppSheet>
   );
 }

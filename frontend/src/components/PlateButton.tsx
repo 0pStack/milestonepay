@@ -3,7 +3,8 @@ import { ButtonFace } from "./ButtonFace";
 
 interface PlateButtonProps {
   children: string;
-  onClick: () => void;
+  onClick?: () => void;
+  type?: "button" | "submit";
   variant?: "solid" | "ghost";
   small?: boolean;
   disabled?: boolean;
@@ -12,13 +13,14 @@ interface PlateButtonProps {
 export function PlateButton({
   children,
   onClick,
+  type = "button",
   variant = "solid",
   small = false,
   disabled = false,
 }: PlateButtonProps): ReactElement {
   return (
     <button
-      type="button"
+      type={type}
       className={`btn btn--${variant}${small ? " btn--small" : ""}`}
       onClick={onClick}
       disabled={disabled}
