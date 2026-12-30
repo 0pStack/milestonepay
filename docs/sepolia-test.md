@@ -7,8 +7,9 @@ issue with the `bug` label: the steps, what you expected, what happened, and the
 ## Run on 30 Dec 2026
 
 Contract `0xd5f47C81d306E2E4D0A5f32FE9537c7470Fa1Ae7` on Sepolia, the live site, MetaMask in Chrome.
-20 of 21 steps pass or are covered; T13 runs on 6 Jan 2027. No bugs were found, so no `bug` issues
-were filed. Balances were checked on chain with the public Sepolia RPC.
+19 of 21 steps pass or are covered: 18 pass and T16 is covered by T10. T15 was skipped, and T13
+runs on 6 Jan 2027. No bugs were found, so no `bug` issues were filed. Balances were checked on
+chain with the public Sepolia RPC.
 
 ## Setup
 
