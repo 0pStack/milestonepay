@@ -29,3 +29,6 @@
 
 # Snapshot cheatcodes output
 /snapshots
+
+# Local Ignition deployments (a new hardhat node starts from zero)
+/ignition/deployments/chain-31337

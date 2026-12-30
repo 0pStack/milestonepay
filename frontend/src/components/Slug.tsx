@@ -1,23 +1,26 @@
 import type { ReactElement } from "react";
-import { site } from "../content/site";
+import { TARGET_CHAIN_ID, getDeployment } from "../contract/deployments";
+import { walletCopy } from "../content/site";
 
 interface SlugProps {
   sheet: string;
 }
 
 export function Slug({ sheet }: SlugProps): ReactElement {
+  const deployment = getDeployment(TARGET_CHAIN_ID);
+
   return (
     <dl className="slug">
       <div>
         <dt>Network</dt>
-        <dd>{site.network}</dd>
+        <dd>{deployment?.name ?? walletCopy.unsupportedNetwork}</dd>
       </div>
       <div>
         <dt>Contract</dt>
-        {site.contractAddress === null ? (
-          <dd>Not deployed yet</dd>
+        {deployment?.address ? (
+          <dd className="mono">{deployment.address}</dd>
         ) : (
-          <dd className="mono">{site.contractAddress}</dd>
+          <dd>{walletCopy.notDeployed}</dd>
         )}
       </div>
       <div>

@@ -3,9 +3,13 @@ import { ColorBar } from "../components/ColorBar";
 import { PlateLink } from "../components/PlateLink";
 import { Plates } from "../components/Plates";
 import { Slug } from "../components/Slug";
-import { home, site } from "../content/site";
+import { home, site, walletCopy } from "../content/site";
+import { TARGET_CHAIN_ID, getDeployment } from "../contract/deployments";
 import { HowItWorks } from "../home/HowItWorks";
 import { usePageMeta } from "../lib/usePageMeta";
+
+const targetNetwork =
+  getDeployment(TARGET_CHAIN_ID)?.name ?? walletCopy.unsupportedNetwork;
 
 export function Home(): ReactElement {
   usePageMeta(home.title, site.description);
@@ -31,7 +35,7 @@ export function Home(): ReactElement {
           <ColorBar patches={home.sample.patches} label="Example project" />
           <figcaption>{home.sample.caption}</figcaption>
         </figure>
-        <p className="hero__network">{site.network}</p>
+        <p className="hero__network">{targetNetwork}</p>
       </section>
 
       <HowItWorks />
