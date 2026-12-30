@@ -54,7 +54,7 @@ at the start decides who gets the funds.
 | Part | State |
 |------|-------|
 | Smart contract, `contracts/` | Done: create, accept, submit, approve, claim after the review period, dispute, resolve and cancel with refund. 100 tests, 100% line coverage. Ignition deploy module. |
-| Frontend, `frontend/` | Works end to end on a local Hardhat chain: home page, MetaMask connection with a network check, a new project form, a project page with the actions each role can take (accept, submit, approve, dispute, claim, resolve, cancel), My projects, and a transaction status. 131 unit tests. |
+| Frontend, `frontend/` | Works end to end on a local Hardhat chain: home page, MetaMask connection with a network check, a new project form, a project page with the actions each role can take (accept, submit, approve, dispute, claim, resolve, cancel), My projects, a transaction status, and a local demo mode (`npm run demo`). 137 unit tests. |
 | Sepolia deploy | Not yet. |
 
 The plan is in [ROADMAP.md](ROADMAP.md); live state is on the
@@ -84,12 +84,29 @@ npm run dev
 
 Then open http://localhost:5173. Unit tests: `npm test`.
 
-### Use the dApp on a local chain
+### Demo with one command
+
+After `npm ci` in both `contracts` and `frontend`, run this in the `milestonepay` folder:
+
+```
+npm run demo
+```
+
+It starts a local Hardhat chain, deploys the contract to
+`0x5FbDB2315678afecb367f032d93F642f64180aa3` (the address the frontend expects) and opens the
+**Demo** page. There you act as the client, the freelancer or the arbiter with one click: the
+local node holds three test accounts and signs for them, so MetaMask is not needed. A demo bar on
+every page switches role and can skip 7 days, so the timeout claim can be shown too. Press Ctrl+C
+in the terminal to stop everything.
+
+The Demo page and the demo bar only exist in development builds. The production build has no demo
+code and uses MetaMask on Sepolia.
+
+### Use MetaMask on the local chain
 
 1. In `contracts`, start a local chain: `npx hardhat node`. Leave it running.
 2. In a second terminal in `contracts`, deploy:
-   `npx hardhat ignition deploy ignition/modules/MilestoneEscrow.ts --network localhost`.
-   The contract lands at `0x5FbDB2315678afecb367f032d93F642f64180aa3`, the address the frontend expects.
+   `npx hardhat ignition deploy ignition/modules/MilestoneEscrow.ts --network localhost --reset`.
 3. In MetaMask, add the network `http://127.0.0.1:8545` with chain id 31337, and import one of
    the test accounts that `hardhat node` prints. Never send real funds to these accounts.
 4. Start the frontend with `npm run dev` and connect the wallet.
@@ -97,9 +114,9 @@ Then open http://localhost:5173. Unit tests: `npm test`.
 After a restart of `hardhat node`, clear the activity data of the test accounts in MetaMask, or
 MetaMask uses old nonces.
 
-With the local chain running, `VITE_LOCAL_RPC=http://127.0.0.1:8545 npx vitest run src/contract/escrowService.local.test.ts`
-in `frontend` runs the integration test: the whole project lifecycle and real reverts through the
-contract service.
+With the local chain running, `VITE_LOCAL_RPC=http://127.0.0.1:8545 npx vitest run --no-file-parallelism src/contract src/demo`
+in `frontend` runs the integration tests: the whole project lifecycle, real reverts through the
+contract service, and the demo helpers.
 
 ### Deploy to Sepolia
 

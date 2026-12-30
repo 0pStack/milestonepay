@@ -48,3 +48,5 @@ jobs:
       - run: npm run lint
       - run: npm run test
       - run: npm run build
+      - name: No demo code in the production build
+        run: "! grep -rqE 'evm_mine|evm_setNextBlockTimestamp' dist"

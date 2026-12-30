@@ -1,6 +1,7 @@
 import type { JsonRpcSigner, Provider } from "ethers";
 import { createContext, useContext } from "react";
 import type { Escrow } from "../contract/escrowService";
+import type { DemoRole } from "../demo/demoChain";
 
 export type WalletState =
   | { readonly status: "unavailable" }
@@ -12,6 +13,12 @@ export type WalletState =
       readonly signer: JsonRpcSigner;
     };
 
+export interface DemoControls {
+  readonly role: DemoRole | null;
+  readonly actAs: (role: DemoRole | null) => Promise<void>;
+  readonly skipReviewPeriod: () => Promise<boolean>;
+}
+
 export interface WalletContextValue {
   readonly wallet: WalletState;
   readonly escrow: Escrow | null;
@@ -19,6 +26,7 @@ export interface WalletContextValue {
   readonly busy: boolean;
   readonly connect: () => Promise<void>;
   readonly switchNetwork: () => Promise<void>;
+  readonly demo: DemoControls | null;
 }
 
 export const WalletContext = createContext<WalletContextValue | null>(null);
