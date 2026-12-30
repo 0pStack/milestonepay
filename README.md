@@ -5,8 +5,9 @@
 **Milestone-based escrow for freelance design work, on Ethereum.**<br>
 A client locks the payment for a job in a smart contract; each milestone is released to the freelancer on approval, after a 7-day review timeout, or by an arbiter's decision.
 
-![visibility](https://img.shields.io/badge/repo-private-2563eb)
-![status](https://img.shields.io/badge/status-planning-orange)
+[![CI](https://github.com/0pStack/milestonepay/actions/workflows/ci.yml/badge.svg)](https://github.com/0pStack/milestonepay/actions/workflows/ci.yml)
+![visibility](https://img.shields.io/badge/repo-public-2563eb)
+![status](https://img.shields.io/badge/status-in%20development-orange)
 ![version](https://img.shields.io/badge/version-0.1.0-2563eb)
 ![network](https://img.shields.io/badge/network-Sepolia%20testnet-2563eb)
 ![degree project](https://img.shields.io/badge/degree%20project-Medieinstitutet%20BCU25D-2563eb)
@@ -50,6 +51,35 @@ at the start decides who gets the funds.
 
 ## Status
 
-Planning (milestone M0). The plan is in [ROADMAP.md](ROADMAP.md); live state is on the
-[board](https://github.com/users/0pStack/projects/9). Setup, architecture and the user manual land
-here with M1-M4.
+| Part | State |
+|------|-------|
+| Smart contract, `contracts/` | Done: create, accept, submit, approve, claim after the review period, dispute, resolve and cancel with refund. 99 tests, 100% line coverage. |
+| Frontend, `frontend/` | In progress: routing, layout, home page and the page shells are done. Wallet connection and contract calls are next. |
+| Sepolia deploy | Not yet. |
+
+The plan is in [ROADMAP.md](ROADMAP.md); live state is on the
+[board](https://github.com/users/0pStack/projects/9).
+
+## Run it locally
+
+Needs Node.js 24.
+
+Smart contract tests:
+
+```
+cd contracts
+npm ci
+npm test
+```
+
+Line coverage: `npm run coverage`.
+
+Frontend:
+
+```
+cd frontend
+npm ci
+npm run dev
+```
+
+Then open http://localhost:5173. Unit tests: `npm test`.
