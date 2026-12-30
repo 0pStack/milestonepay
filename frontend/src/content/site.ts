@@ -42,6 +42,7 @@ export const site = {
   name: "MilestonePay",
   description:
     "Milestone payments for freelance design work. The client locks the budget in a smart contract and each milestone is paid when it is approved.",
+  url: "https://milestonepay-seven.vercel.app",
   repoUrl: "https://github.com/0pStack/milestonepay",
   nav: [
     { to: "/projects", label: "My projects" },
